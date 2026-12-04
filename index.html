@@ -142,6 +142,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
     <div class="seg light" role="group" aria-label="Karten ziehen"><button id="d1">1 Karte</button><button id="d3">3 Karten</button></div></div>
   <label class="opt"><div><b>Nur lösbare Spiele</b><small>Jede Mischung wird vor dem Austeilen geprüft</small></div><input type="checkbox" id="optSolv" role="switch"></label>
   <label class="opt"><div><b>Antippen legt Karte ab</b><small>Aus: Doppeltippen zum Ablegen</small></div><input type="checkbox" id="optTap" role="switch"></label>
+  <label class="opt"><div><b>Karten automatisch mitnehmen</b><small>Nach jedem Zug wandern Asse und passende Karten von selbst auf die Ablage</small></div><input type="checkbox" id="optAuto" role="switch"></label>
   <button class="btn" id="setDone">Fertig</button>
 </div>
 <canvas id="fx"></canvas>
@@ -188,7 +189,7 @@ const $=id=>document.getElementById(id);
 const board=$('board'),pileEl={},cardEl={};
 document.querySelectorAll('.pile').forEach(p=>pileEl[p.dataset.p]=p);
 let S,hist=[],sel=null,drawN=1,moves=0,t0=0,tEnd=0,won=false,busy=false,W=80,H=114,drag=null,last={},fxRaf=0,winTimer=0;
-let set={draw:1,solv:false,tap:true};
+let set={draw:1,solv:false,tap:true,auto:false};
 try{const o=JSON.parse(localStorage.getItem('sol-set')||'null');if(o)Object.assign(set,o);else if(+localStorage.getItem('sol-draw')===3)set.draw=3}catch(e){}
 drawN=set.draw;
 const saveSet=()=>{try{localStorage.setItem('sol-set',JSON.stringify(set))}catch(e){}};
@@ -439,7 +440,7 @@ function autoMove(pile,idx){
   }
   if(!dst)return false;
   save();doMove(pile,idx,dst);render();
-  if(!checkWin())autoChain(false);
+  if(!checkWin()){if(set.auto)autoChain(false);else checkStuck()}
   return true;
 }
 function dbl(pile,idx){if(!autoMove(pile,idx)){shake(cardEl[P(pile)[idx].id]);render(false)}}
@@ -588,10 +589,11 @@ function setDraw(n){set.draw=n;saveSet();
 const pickDraw=n=>{setDraw(n);if(n!==drawN&&moves===0&&!won&&!busy){newGame();setDraw(n)}};
 $('d1').onclick=()=>pickDraw(1);$('d3').onclick=()=>pickDraw(3);
 const showSet=v=>{$('settings').hidden=$('setBg').hidden=!v};
-$('gear').onclick=()=>{setDraw(set.draw);$('optSolv').checked=set.solv;$('optTap').checked=set.tap;showSet(true)};
+$('gear').onclick=()=>{setDraw(set.draw);$('optSolv').checked=set.solv;$('optTap').checked=set.tap;$('optAuto').checked=set.auto;showSet(true)};
 $('setDone').onclick=$('setBg').onclick=()=>showSet(false);
 $('optSolv').onchange=e=>{set.solv=e.target.checked;saveSet()};
 $('optTap').onchange=e=>{set.tap=e.target.checked;saveSet()};
+$('optAuto').onchange=e=>{set.auto=e.target.checked;saveSet()};
 $('new').onclick=newGame;$('stNew').onclick=newGame;$('stUndo').onclick=undo;$('stLook').onclick=()=>$('stuck').hidden=true;$('tip').onclick=tip;$('again').onclick=newGame;$('undo').onclick=undo;
 $('finish').onclick=()=>{if(!busy){save();autoChain(true)}};
 addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='z'){e.preventDefault();undo()}});
