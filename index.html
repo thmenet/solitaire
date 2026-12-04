@@ -438,6 +438,11 @@ function autoMove(pile,idx){
     const opts=[0,1,2,3,4,5,6].map(i=>'t'+i).filter(t=>canMove(pile,idx,t)&&!(pile[0]==='t'&&idx===0&&!P(t).length));
     dst=opts.find(t=>P(t).length)||opts[0]||null;
   }
+  // Aufräumen: König unten in einer Spalte rückt in die erste freie Spalte weiter links
+  if(!dst&&pile[0]==='t'&&idx===0&&a[0].r===13){
+    const e=[0,1,2,3,4,5,6].find(i=>i<+pile[1]&&!S.t[i].length);
+    if(e!==undefined)dst='t'+e;
+  }
   if(!dst)return false;
   save();doMove(pile,idx,dst);render();
   if(!checkWin()){if(set.auto)autoChain(false);else checkStuck()}
