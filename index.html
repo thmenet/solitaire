@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Solitaire</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -22,7 +22,7 @@
    LAYOUT: schmale Leiste oben, darunter Stapel und 7 Spalten, auf dem Handy auf Bildschirmbreite skaliert */
 :root{color-scheme:light dark;--felt:light-dark(#1f7149,#165237);--felt2:light-dark(#0e4129,#0a2a1b);--ink:#f2f6f0;--gold:#f5c542;--back:#9b1c31}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
+*{box-sizing:border-box;min-width:0;touch-action:manipulation}
 [hidden]{display:none!important}
 html{background:var(--felt2)}
 body{margin:0;min-height:100vh;background:radial-gradient(ellipse 90% 70% at 50% 25%,var(--felt),var(--felt2)) fixed;color:var(--ink);font:16px/1.4 "Nunito Sans",system-ui,sans-serif;overflow-x:clip;overscroll-behavior:none;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
@@ -450,6 +450,15 @@ let restored=false;
 try{const g=JSON.parse(localStorage.getItem('sol-game')||'null');
   if(g&&g.S&&g.S.t&&g.drawN===drawN){S=g.S;moves=g.moves||0;hist=g.hist||[];t0=g.el?Date.now()-g.el:0;render(false);restored=true}}catch(e){}
 if(!restored)newGame();
+// Kein Zoomen auf dem iPhone: Doppeltippen und Zwei-Finger-Zoom abfangen
+let lastTouch=0;
+document.addEventListener('touchend',e=>{
+  const now=Date.now();
+  if(now-lastTouch<400){e.preventDefault();const b=e.target.closest&&e.target.closest('button');if(b&&!b.disabled)b.click()}
+  lastTouch=now;
+},{passive:false});
+['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
+document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 }
 </script>
