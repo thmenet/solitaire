@@ -50,6 +50,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
   <h1>Solitaire</h1>
   <button class="btn go" id="finish" hidden>Automatisch beenden</button>
   <span class="stats" id="stats">0:00 · 0 Züge</span>
+  <button class="gear" id="statBtn" aria-label="Statistik"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></button>
   <button class="gear" id="gear" aria-label="Einstellungen"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
 </header>
 
@@ -118,10 +119,10 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 </nav>
 <div id="toast" hidden></div>
 <style>
-#setBg{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:65}
-#settings{position:fixed;left:50%;translate:-50% 0;bottom:calc(12px + env(safe-area-inset-bottom));width:min(440px,94vw);z-index:70;background:#fff;color:#17191e;border-radius:22px;padding:20px 22px 22px;box-shadow:0 24px 60px rgba(0,0,0,.45);animation:up .25s cubic-bezier(.2,.8,.3,1)}
+#setBg,#statBg{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:65}
+#settings,#statSheet{max-height:88vh;overflow-y:auto;position:fixed;left:50%;translate:-50% 0;bottom:calc(12px + env(safe-area-inset-bottom));width:min(440px,94vw);z-index:70;background:#fff;color:#17191e;border-radius:22px;padding:20px 22px 22px;box-shadow:0 24px 60px rgba(0,0,0,.45);animation:up .25s cubic-bezier(.2,.8,.3,1)}
 @keyframes up{from{translate:-50% 40px;opacity:0}}
-#settings h2{font:700 26px/1.1 Bitter,Georgia,serif;margin:0 0 6px;color:#1f7149}
+#settings h2,#statSheet h2{font:700 26px/1.1 Bitter,Georgia,serif;margin:0 0 6px;color:#1f7149}
 .opt{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 0;border-bottom:1px solid #e5e8e4;cursor:pointer}
 .opt b{display:block;font-size:16px}
 .opt small{display:block;font-size:13px;color:#5b616a;margin-top:2px}
@@ -135,6 +136,43 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .opt input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 #setDone{width:100%;margin-top:18px;min-height:50px;font-size:16px;background:#1f7149;color:#fff;border-radius:14px}
 </style>
+<style>
+#statSheet h3{font:700 15px "Nunito Sans",system-ui,sans-serif;margin:18px 0 8px;color:#5b616a}
+#statSheet .tabs{display:flex;margin:10px 0 4px}
+#statSheet .tabs button{flex:1}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.kpis.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.kpis div{background:#f1f4f0;border-radius:14px;padding:10px 8px;text-align:center}
+.kpis b{display:block;font:700 28px/1.1 Bitter,Georgia,serif;color:#1f7149;font-variant-numeric:tabular-nums}
+.kpis span{font-size:13px;color:#5b616a}
+.per{width:100%;border-collapse:collapse;font-size:15px}
+.per th{font-size:13px;color:#5b616a;font-weight:600;text-align:right;padding:4px 6px}
+.per td{padding:7px 6px;text-align:right;border-top:1px solid #e5e8e4;font-variant-numeric:tabular-nums;white-space:nowrap}
+.per td:first-child,.per th:first-child{text-align:left}
+.best{list-style:none;margin:0;padding:0}
+.best li{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:7px 0;border-top:1px solid #e5e8e4}
+.best b{font-variant-numeric:tabular-nums}
+.best small{color:#5b616a;font-size:13px;margin-left:6px}
+.days{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:4px;align-items:end;height:90px}
+.days div{display:flex;flex-direction:column-reverse;height:100%;justify-content:flex-start}
+.days i{display:block;border-radius:3px 3px 0 0;min-height:0}
+.days i.w{background:#1f7149}.days i.l{background:#c9cec8;border-radius:3px 3px 0 0}
+.dlab{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:4px;font-size:11px;color:#5b616a;text-align:center;margin-top:4px}
+.legend{font-size:13px;color:#5b616a;margin-top:6px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin:0 4px 0 10px;vertical-align:-1px}
+.empty{color:#5b616a;margin:16px 0}
+#statDone{width:100%;margin-top:18px;min-height:50px;font-size:16px;background:#1f7149;color:#fff;border-radius:14px}
+#statReset{display:block;margin:12px auto 0;background:none;border:0;color:#9b1c31;font:600 14px "Nunito Sans",system-ui,sans-serif;text-decoration:underline;cursor:pointer;min-height:36px}
+#wrec{color:#9a6d12;font-weight:700;margin-top:-10px}
+</style>
+<div id="statBg" hidden></div>
+<div id="statSheet" hidden role="dialog" aria-label="Statistik">
+  <h2>Statistik</h2>
+  <div class="seg light tabs" role="group" aria-label="Filter"><button data-f="0" aria-pressed="true">Alle</button><button data-f="1" aria-pressed="false">1 Karte</button><button data-f="3" aria-pressed="false">3 Karten</button></div>
+  <div id="statBody"></div>
+  <button class="btn" id="statDone">Fertig</button>
+  <button id="statReset">Statistik zurücksetzen</button>
+</div>
 <div id="setBg" hidden></div>
 <div id="settings" hidden role="dialog" aria-label="Einstellungen">
   <h2>Einstellungen</h2>
@@ -149,6 +187,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 <div id="win" hidden role="dialog" aria-label="Gewonnen">
   <h2>Gewonnen!</h2>
   <p id="wstat"></p>
+  <p id="wrec" hidden></p>
   <button class="btn" id="again">Neues Spiel</button>
 </div>
 <style>
@@ -254,7 +293,7 @@ function render(anim=true,stagger=0){
 
 function persist(){
   try{if(won){localStorage.removeItem('sol-game');return}
-    localStorage.setItem('sol-game',JSON.stringify({S,moves,hist:hist.slice(-60),el:t0?Date.now()-t0:0,drawN}))}catch(e){}
+    localStorage.setItem('sol-game',JSON.stringify({S,moves,hist:hist.slice(-60),el:t0?Date.now()-t0:0,drawN,solv:curSolv}))}catch(e){}
 }
 function stats(){
   $('stats').textContent=fmt(won?tEnd-t0:t0?Date.now()-t0:0)+' · '+moves+' Züge';
@@ -368,16 +407,17 @@ function solveDeal(deck, N, maxNodes, maxMs) {
 const shuffled=()=>{const d=[...Array(52).keys()];for(let i=51;i>0;i--){const j=Math.floor(Math.random()*(i+1));[d[i],d[j]]=[d[j],d[i]]}return d};
 let dealing=0;
 function newGame(){
+  if(S&&!won&&moves>0)record(false);
   cancelAnimationFrame(fxRaf);clearTimeout(winTimer);
   $('fx').style.display='none';$('win').hidden=true;$('stuck').hidden=true;
   drawN=set.draw;const my=++dealing;
-  if(!set.solv){deal(shuffled());return}
+  if(!set.solv){curSolv=0;deal(shuffled());return}
   busy=true;toast('Suche ein lösbares Spiel …',true);
   const t=Date.now();
   const step=()=>{
     if(my!==dealing)return;
     const d=shuffled(),ok=solveDeal(d,drawN,100000,450)===true;
-    if(ok||Date.now()-t>8000){deal(d);toast(ok?'Dieses Spiel ist lösbar':'Kein lösbares Spiel gefunden – normales Spiel');return}
+    if(ok||Date.now()-t>8000){curSolv=ok?1:0;deal(d);toast(ok?'Dieses Spiel ist lösbar':'Kein lösbares Spiel gefunden – normales Spiel');return}
     setTimeout(step,0);
   };
   setTimeout(step,40);
@@ -506,10 +546,57 @@ addEventListener('pointerup',e=>{
 });
 addEventListener('pointercancel',()=>{if(drag){drag.els.forEach(el=>el.classList.remove('drag'));drag=null;render()}});
 
+// ---- Statistik ----
+// Eintrag: [Ende (ms), gewonnen 1/0, Karten 1/3, Züge, Sekunden, lösbar 1/0]
+let curSolv=0;
+const loadStats=()=>{try{return JSON.parse(localStorage.getItem('sol-stats')||'[]')}catch(e){return[]}};
+const saveStats=a=>{try{localStorage.setItem('sol-stats',JSON.stringify(a))}catch(e){}};
+function record(w){
+  const secs=Math.round(((w?tEnd:Date.now())-(t0||Date.now()))/1000);
+  const a=loadStats();a.push([Date.now(),w?1:0,drawN,moves,secs,curSolv]);saveStats(a);return a;
+}
+function streaks(a){let cur=0,best=0,run=0;for(const g of a){run=g[1]?run+1:0;best=Math.max(best,run)}for(let i=a.length-1;i>=0&&a[i][1];i--)cur++;return{cur,best}}
+const pct=(w,n)=>n?Math.round(w/n*100)+'%':'–';
+const dfmt=ts=>new Date(ts).toLocaleDateString('de-CH',{day:'numeric',month:'numeric',year:'2-digit'});
+let statF=0;
+function renderStats(){
+  document.querySelectorAll('#statSheet .tabs button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.f===statF));
+  const all=loadStats(),a=statF?all.filter(g=>g[2]===statF):all,el=$('statBody');
+  if(!a.length){el.innerHTML='<p class="empty">Noch keine Spiele gezählt. Gezählt wird jedes Spiel mit mindestens einem Zug, sobald es gewonnen ist oder du ein neues beginnst.</p>';return}
+  const W=a.filter(g=>g[1]),st=streaks(a),now=Date.now(),D=864e5;
+  const row=(lab,ms)=>{const b=ms?a.filter(g=>now-g[0]<ms):a,w=b.filter(g=>g[1]).length;return`<tr><td>${lab}</td><td>${b.length}</td><td>${w}</td><td>${pct(w,b.length)}</td></tr>`};
+  const fast=W.reduce((m,g)=>!m||g[4]<m[4]?g:m,null),few=W.reduce((m,g)=>!m||g[3]<m[3]?g:m,null);
+  const avg=W.length?Math.round(W.reduce((n,g)=>n+g[4],0)/W.length):0;
+  const solvW=a.filter(g=>g[5]),
+  days=[];const t=new Date();t.setHours(0,0,0,0);
+  for(let i=13;i>=0;i--){const d0=t.getTime()-i*D,d1=d0+D,b=a.filter(g=>g[0]>=d0&&g[0]<d1);days.push({d:new Date(d0),w:b.filter(g=>g[1]).length,l:b.filter(g=>!g[1]).length})}
+  const mx=Math.max(1,...days.map(d=>d.w+d.l));
+  el.innerHTML=`<div class="kpis"><div><b>${a.length}</b><span>Spiele</span></div><div><b>${W.length}</b><span>Siege</span></div><div><b>${pct(W.length,a.length)}</b><span>Quote</span></div></div>
+  <div class="kpis two"><div><b>${st.cur}</b><span>Aktuelle Serie</span></div><div><b>${st.best}</b><span>Längste Serie</span></div></div>
+  <h3>Zeitraum</h3>
+  <table class="per"><tr><th></th><th>Spiele</th><th>Siege</th><th>Quote</th></tr>${row('7 Tage',7*D)}${row('30 Tage',30*D)}${row('12 Monate',365*D)}${row('Total',0)}</table>
+  <h3>Bestwerte</h3>
+  <ul class="best">
+    <li><span>Schnellster Sieg</span><span><b>${fast?fmt(fast[4]*1000):'–'}</b>${fast?`<small>${dfmt(fast[0])}</small>`:''}</span></li>
+    <li><span>Wenigste Züge</span><span><b>${few?few[3]:'–'}</b>${few?`<small>${dfmt(few[0])}</small>`:''}</span></li>
+    <li><span>Ø Zeit pro Sieg</span><span><b>${W.length?fmt(avg*1000):'–'}</b></span></li>
+    ${solvW.length?`<li><span>Lösbare Spiele gewonnen</span><span><b>${solvW.filter(g=>g[1]).length} von ${solvW.length}</b></span></li>`:''}
+  </ul>
+  <h3>Letzte 14 Tage</h3>
+  <div class="days">${days.map(d=>`<div title="${d.w} gewonnen, ${d.l} verloren"><i class="w" style="height:${d.w/mx*100}%"></i><i class="l" style="height:${d.l/mx*100}%"></i></div>`).join('')}</div>
+  <div class="dlab">${days.map(d=>`<span>${d.d.getDate()}</span>`).join('')}</div>
+  <div class="legend"><i style="background:#1f7149;margin-left:0"></i>gewonnen<i style="background:#c9cec8"></i>nicht gewonnen</div>`;
+}
+const showStats=v=>{$('statSheet').hidden=$('statBg').hidden=!v;if(v){$('statReset').textContent='Statistik zurücksetzen';renderStats()}};
 function checkWin(){
   if(won||S.f.reduce((n,f)=>n+f.length,0)<52)return false;
   won=true;busy=false;tEnd=Date.now();stats();persist();
   $('wstat').textContent=`Zeit ${fmt(tEnd-t0)} · ${moves} Züge · ${drawN===3?'3 Karten':'1 Karte'}`;
+  {const prev=loadStats().filter(g=>g[1]&&g[2]===drawN),a=record(true),secs=a[a.length-1][4],sk=streaks(a).cur,msg=[];
+   if(prev.length&&secs<Math.min(...prev.map(g=>g[4])))msg.push('Neuer Rekord: schnellster Sieg!');
+   else if(prev.length&&moves<Math.min(...prev.map(g=>g[3])))msg.push('Neuer Rekord: wenigste Züge!');
+   if(sk>1)msg.push(sk+' Siege in Serie');
+   $('wrec').textContent=msg.join(' · ');$('wrec').hidden=!msg.length;}
   setTimeout(winFx,RM?0:350);return true;
 }
 
@@ -596,6 +683,10 @@ $('d1').onclick=()=>pickDraw(1);$('d3').onclick=()=>pickDraw(3);
 const showSet=v=>{$('settings').hidden=$('setBg').hidden=!v};
 $('gear').onclick=()=>{setDraw(set.draw);$('optSolv').checked=set.solv;$('optTap').checked=set.tap;$('optAuto').checked=set.auto;showSet(true)};
 $('setDone').onclick=$('setBg').onclick=()=>showSet(false);
+$('statBtn').onclick=()=>showStats(true);
+$('statDone').onclick=$('statBg').onclick=()=>showStats(false);
+document.querySelectorAll('#statSheet .tabs button').forEach(b=>b.onclick=()=>{statF=+b.dataset.f;renderStats()});
+$('statReset').onclick=e=>{const b=e.currentTarget;if(b.textContent.startsWith('Wirklich')){saveStats([]);renderStats();b.textContent='Statistik gelöscht'}else b.textContent='Wirklich alle Statistiken löschen? Nochmals tippen'};
 $('optSolv').onchange=e=>{set.solv=e.target.checked;saveSet()};
 $('optTap').onchange=e=>{set.tap=e.target.checked;saveSet()};
 $('optAuto').onchange=e=>{set.auto=e.target.checked;saveSet()};
@@ -607,7 +698,7 @@ let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{sizes(
 sizes();
 let restored=false;
 try{const g=JSON.parse(localStorage.getItem('sol-game')||'null');
-  if(g&&g.S&&g.S.t){drawN=g.drawN===3?3:1;S=g.S;moves=g.moves||0;hist=g.hist||[];t0=g.el?Date.now()-g.el:0;render(false);restored=true}}catch(e){}
+  if(g&&g.S&&g.S.t){drawN=g.drawN===3?3:1;curSolv=g.solv?1:0;S=g.S;moves=g.moves||0;hist=g.hist||[];t0=g.el?Date.now()-g.el:0;render(false);restored=true}}catch(e){}
 if(!restored)newGame();
 // Kein Zoomen auf dem iPhone: Doppeltippen und Zwei-Finger-Zoom abfangen
 let lastTouch=0;
